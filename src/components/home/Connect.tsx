@@ -1,41 +1,57 @@
-import { Github, Mail } from "lucide-react";
+import { Github, Mail, Rss } from "lucide-react";
 import { trackAttrs } from "@/lib/analytics";
-import { githubProfileUrl, site } from "@/lib/site";
+import { feedPath, githubProfileUrl, site } from "@/lib/site";
 
-/** Contact widget. */
+const linkClass =
+  "press group/link h-11 inline-flex items-center gap-2 bg-white text-[#0a0a0a] border-2 border-[#0a0a0a] shadow-[3px_3px_0_0_#0a0a0a] px-3 text-sm font-bold";
+
+/** Contact strip: a shell prompt inviting a hello, and the ways to send one. */
 export default function Connect() {
   return (
-    <div className="w-full text-center">
-      <div className="flex justify-center -space-x-2" aria-hidden>
-        <span className="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center ring-4 ring-card">
-          <Mail className="w-5 h-5" />
-        </span>
-        <span className="w-11 h-11 rounded-full bg-strong text-strong-text flex items-center justify-center ring-4 ring-card">
-          <Github className="w-5 h-5" />
-        </span>
+    <section
+      aria-label="Contact"
+      className="bg-primary text-white border-3 border-border shadow-nb px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+    >
+      <div className="min-w-0">
+        <p className="font-mono text-lg font-bold">
+          <span className="text-white/70">~ $</span> say hello
+          <span
+            className="ml-1 inline-block w-2.5 h-5 translate-y-0.5 bg-white animate-blink"
+            aria-hidden
+          />
+        </p>
+        <p className="text-sm text-white/85">
+          Always open to interesting conversations and collaborations.
+        </p>
       </div>
-      <p className="mt-3 font-semibold tracking-tight">Let&apos;s talk</p>
-      <p className="mt-1 text-sm text-muted">
-        Always open to interesting conversations and collaborations.
-      </p>
-      <div className="mt-4 grid gap-2">
+      <div className="flex flex-wrap gap-3">
         <a
           href={`mailto:${site.email}`}
-          className="pill-strong h-10 inline-flex items-center justify-center text-sm"
+          className={linkClass}
           {...trackAttrs("contact-click", { method: "email" })}
         >
-          Email me
+          <Mail className="w-4 h-4" aria-hidden />
+          Email
         </a>
         <a
           href={githubProfileUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="pill-soft h-10 inline-flex items-center justify-center text-sm"
+          className={linkClass}
           {...trackAttrs("contact-click", { method: "github" })}
         >
+          <Github className="w-4 h-4" aria-hidden />
           GitHub
         </a>
+        <a
+          href={feedPath}
+          className={linkClass}
+          {...trackAttrs("contact-click", { method: "rss" })}
+        >
+          <Rss className="w-4 h-4" aria-hidden />
+          RSS
+        </a>
       </div>
-    </div>
+    </section>
   );
 }

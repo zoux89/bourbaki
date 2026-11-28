@@ -1,13 +1,11 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Binary,
   BookOpen,
   Camera,
   Gamepad2,
   Github,
   Grid3x3,
-  Hash,
   Library,
   PenLine,
   Terminal,
@@ -17,9 +15,7 @@ import AutomataGrid from "@/components/home/AutomataGrid";
 import BooksCarousel from "@/components/home/BooksCarousel";
 import Connect from "@/components/home/Connect";
 import GitHubProjects from "@/components/home/GitHubProjects";
-import Radix from "@/components/home/Radix";
 import ReadingStats from "@/components/home/ReadingStats";
-import RuleExplorer from "@/components/home/RuleExplorer";
 import Snapshots from "@/components/home/Snapshots";
 import WritingsList from "@/components/home/WritingsList";
 import PostCover from "@/components/blog/PostCover";
@@ -82,10 +78,6 @@ export default async function Home() {
               <h1 className="text-4xl md:text-5xl font-extrabold leading-[1.05] tracking-tight">
                 CS, logic and games.
               </h1>
-              <p className="mt-3 max-w-md text-white/85">
-                {site.description.replace(" - ", " — ")}. Proofs, programs and
-                things to play with.
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
@@ -193,25 +185,9 @@ export default async function Home() {
             <Snapshots />
           </Tile>
 
-          {/* Row 3 */}
-          <Tile
-            title="Rule Explorer"
-            hint="Drag the slider through all 256 automata"
-            icon={<Binary className="w-5 h-5" aria-hidden />}
-            className="md:col-span-2"
-          >
-            <RuleExplorer />
-          </Tile>
-          <Tile
-            title="Radix"
-            hint="One number, four bases"
-            icon={<Hash className="w-5 h-5" aria-hidden />}
-          >
-            <Radix />
-          </Tile>
-          <Tile title="Contact" labelBelow>
+          <div className="md:col-span-2 lg:col-span-4">
             <Connect />
-          </Tile>
+          </div>
         </div>
       </main>
 

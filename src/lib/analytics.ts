@@ -8,7 +8,7 @@
  */
 export interface AnalyticsEvents {
   "outbound-click": { url: string };
-  "contact-click": { method: "email" | "github" };
+  "contact-click": { method: "email" | "github" | "rss" };
   "feed-click": { location: string };
   "theme-toggle": { theme: "dark" | "light" };
   "palette-open": { via: "keyboard" | "button" };

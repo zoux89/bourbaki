@@ -298,3 +298,18 @@ export function shortestPath(from: string, to: string): string[] {
     path.unshift(at);
   return path[0] === from ? path : [];
 }
+
+const LAT0 = 40.73;
+const LON0 = -73.93;
+
+/**
+ * Flat position of a point on the map: x grows east, z grows north, in units
+ * of an eighth of a degree of latitude. East-west is widened, because
+ * Manhattan is narrow and its lines would otherwise sit on top of each other.
+ */
+export function groundOf(lat: number, lon: number) {
+  return {
+    x: (lon - LON0) * Math.cos((LAT0 * Math.PI) / 180) * 8 * 1.6,
+    z: (lat - LAT0) * 8,
+  };
+}

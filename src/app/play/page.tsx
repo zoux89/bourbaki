@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import PageShell from "@/components/layout/PageShell";
 import ReachGame from "@/components/play/ReachGame";
-import SubwayGame from "@/components/play/SubwayGame";
+import NycWalk from "@/components/play/NycWalk";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = pageMetadata({
   title: "Arcade",
   description:
-    "Two small games: outplay an optimal opponent on a graph, and ride a 3D model of the New York subway.",
+    "Two small games: outplay an optimal opponent on a graph, and walk and ride the subway around a 3D New York.",
   path: "/play",
 });
 
@@ -50,29 +50,38 @@ export default function PlayPage() {
       <div className="space-y-5">
         <Game kicker="Games on graphs" title="Reach" game={<ReachGame />}>
           <p>
-            A token moves along the arrows. On a circle you choose where it
-            goes; on a square your opponent does. Get it to the blue target.
+            Games on graphs… read{" "}
+            <a
+              href="https://arxiv.org/abs/2305.10546"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-link underline underline-offset-2"
+            >
+              the book from Fijalkow
+            </a>{" "}
+            to get an idea! But also just play it, either way it&apos;s fun.
           </p>
-          <p>
-            The opponent plays perfectly: it knows the set of vertices from
-            which you can force a win, and steps out of it the moment you let
-            it. Every graph is winnable from the start. Toggle the winning
-            region to see what it sees.
+          <p className="text-sm">
+            Circles are yours, squares are the opponent&apos;s. Get the token to
+            the blue target.
           </p>
         </Game>
 
-        <Game kicker="Shortest paths" title="Subway" game={<SubwayGame />}>
-          <p>
-            New York&apos;s subway as a 3D model: every trunk line runs on its
-            own level and each station is a pillar joining them. Drag to turn
-            it. Ride from one station to the other in as few stops as you can.
-          </p>
-          <p>
-            Tap a highlighted station, or use the buttons, to ride one stop. The
-            map is simplified to the main hubs and terminals, so a
-            &quot;stop&quot; here skips the local stations in between.
-          </p>
-        </Game>
+        <section className="bg-card border-3 border-border shadow-nb p-4 md:p-6">
+          <div className="p-2 md:px-4 md:pt-4 max-w-3xl">
+            <p className="text-xs text-muted">New York, on foot</p>
+            <h2 className="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">
+              Subway
+            </h2>
+            <p className="mt-3 text-muted leading-relaxed">
+              Just virtually flâneur around the city… bleep bloop walk walk walk
+              yayyy.
+            </p>
+          </div>
+          <div className="mt-4 bg-background border-2 border-border p-3 md:p-4">
+            <NycWalk />
+          </div>
+        </section>
       </div>
     </PageShell>
   );

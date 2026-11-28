@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 
 const games = [
   { name: "Reach", about: "Outplay an optimal opponent on a graph" },
-  { name: "Subway", about: "Ride a 3D model of New York's subway" },
+  { name: "Subway", about: "Walk and ride around a 3D New York" },
 ];
 
 /** Pointer to the games on /play. */
