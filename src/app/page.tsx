@@ -1,123 +1,221 @@
-"use client";
-
-import { useState, useEffect } from "react";
 import Link from "next/link";
-import ThemeToggle from "@/components/ThemeToggle";
-import CreativeCorner from "@/components/CreativeCorner";
-import AutomataGrid from "@/components/AutomataGrid";
-import GitHubProjects from "@/components/GitHubProjects";
-import BooksCarousel from "@/components/BooksCarousel";
-import TerminalWindow from "@/components/TerminalWindow";
-import ReadingsList from "@/components/ReadingsList";
-import WritingsList from "@/components/WritingsList";
-import Snapshots from "@/components/Snapshots";
-import { Terminal, Github, Mail } from "lucide-react";
+import {
+  ArrowRight,
+  Binary,
+  BookOpen,
+  Camera,
+  Gamepad2,
+  Github,
+  Grid3x3,
+  Hash,
+  Library,
+  PenLine,
+  Terminal,
+} from "lucide-react";
+import ArcadeTeaser from "@/components/home/ArcadeTeaser";
+import AutomataGrid from "@/components/home/AutomataGrid";
+import BooksCarousel from "@/components/home/BooksCarousel";
+import Connect from "@/components/home/Connect";
+import GitHubProjects from "@/components/home/GitHubProjects";
+import Radix from "@/components/home/Radix";
+import ReadingStats from "@/components/home/ReadingStats";
+import RuleExplorer from "@/components/home/RuleExplorer";
+import Snapshots from "@/components/home/Snapshots";
+import WritingsList from "@/components/home/WritingsList";
+import PostCover from "@/components/blog/PostCover";
+import JsonLd from "@/components/layout/JsonLd";
+import SiteFooter from "@/components/layout/SiteFooter";
+import SiteHeader from "@/components/layout/SiteHeader";
+import TerminalWindow from "@/components/terminal/TerminalWindow";
+import { buildTerminalData } from "@/components/terminal/data";
+import Tile from "@/components/ui/Tile";
+import { books } from "@/content/books";
+import { posts } from "@/content/posts";
+import { readings } from "@/content/readings";
+import { getGitHubData } from "@/lib/github";
+import { formatMonthYear } from "@/lib/format";
+import { githubProfileUrl, site } from "@/lib/site";
 
-export default function Home() {
-  const [mounted, setMounted] = useState(false);
+// GitHub data is refreshed at most once an hour.
+export const revalidate = 3600;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
+export default async function Home() {
+  const { repos } = await getGitHubData();
+  const [latest] = posts;
+  const stats = [
+    { label: "posts", value: posts.length },
+    { label: "readings", value: readings.length },
+    { label: "repos", value: repos.length },
+  ];
 
   return (
-    <div className="min-h-screen bg-[var(--nb-bg)] p-4 md:p-6 lg:p-8 transition-colors duration-300">
-      {/* Header */}
-      <header className="max-w-7xl mx-auto mb-6">
-        <div className="bg-[var(--nb-bg-card)] border-3 border-[var(--nb-border)] shadow-[4px_4px_0_0_var(--nb-border)] p-4 flex items-center justify-between transition-colors">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[var(--nb-primary)] border-2 border-[var(--nb-border)] flex items-center justify-center">
-              <Terminal className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-[var(--nb-text)] font-bold text-xl">bourbaki.blog</span>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <nav className="hidden md:flex items-center gap-4">
-              <Link href="/projects" className="text-[var(--nb-text)] hover:text-[var(--nb-primary)] transition-colors font-medium">Projects</Link>
-              <Link href="/blog" className="text-[var(--nb-text)] hover:text-[var(--nb-primary)] transition-colors font-medium">Blog</Link>
-              <Link href="/terminal" className="text-[var(--nb-text)] hover:text-[var(--nb-primary)] transition-colors font-medium">Terminal</Link>
-            </nav>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+    <div className="min-h-dvh flex flex-col">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "@id": `${site.url}/#website`,
+              url: site.url,
+              name: site.name,
+              description: site.description,
+            },
+            {
+              "@type": "Person",
+              "@id": `${site.url}/#person`,
+              name: site.author,
+              url: site.url,
+              email: `mailto:${site.email}`,
+              sameAs: [githubProfileUrl],
+            },
+          ],
+        }}
+      />
+      <SiteHeader />
 
-      {/* Main Grid */}
-      <main className="max-w-7xl mx-auto">
-        {/* Row 1: Creative Corner | Automata | GitHub Projects | Books */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-          <div className="min-h-[280px] animate-slide-in" style={{ animationDelay: "0.1s" }}>
-            <CreativeCorner />
-          </div>
-          <div className="min-h-[280px] animate-slide-in" style={{ animationDelay: "0.2s" }}>
-            <AutomataGrid />
-          </div>
-          <div className="min-h-[280px] animate-slide-in" style={{ animationDelay: "0.3s" }}>
-            <GitHubProjects />
-          </div>
-          <div className="min-h-[280px] animate-slide-in" style={{ animationDelay: "0.4s" }}>
-            <BooksCarousel />
-          </div>
-        </div>
-
-        {/* Row 2: Terminal | Readings | Writings | Snapshots */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-          <div id="terminal" className="min-h-[320px] animate-slide-in" style={{ animationDelay: "0.5s" }}>
-            <TerminalWindow />
-          </div>
-          <div className="min-h-[320px] animate-slide-in" style={{ animationDelay: "0.6s" }}>
-            <ReadingsList />
-          </div>
-          <div id="writings" className="min-h-[320px] animate-slide-in" style={{ animationDelay: "0.7s" }}>
-            <WritingsList />
-          </div>
-          <div className="min-h-[320px] animate-slide-in" style={{ animationDelay: "0.8s" }}>
-            <Snapshots />
-          </div>
-        </div>
-
-        {/* Footer CTA */}
-        <div className="animate-slide-in" style={{ animationDelay: "0.9s" }}>
-          <div className="bg-[var(--nb-primary)] border-3 border-[var(--nb-border)] shadow-[4px_4px_0_0_var(--nb-border)] p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <main id="main" className="flex-1">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 pt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Intro and the latest post */}
+          <section className="md:col-span-2 bg-primary text-white border-3 border-border shadow-nb p-6 md:p-8 flex flex-col justify-between gap-6 animate-slide-in">
             <div>
-              <h2 className="text-xl font-bold text-white mb-1">Let&apos;s connect</h2>
-              <p className="text-white/80 text-sm">Always open to interesting conversations and collaborations</p>
+              <h1 className="text-4xl md:text-5xl font-extrabold leading-[1.05] tracking-tight">
+                CS, logic and games.
+              </h1>
+              <p className="mt-3 max-w-md text-white/85">
+                {site.description.replace(" - ", " — ")}. Proofs, programs and
+                things to play with.
+              </p>
             </div>
-            <div className="flex items-center gap-3">
-              <a
-                href="mailto:hello@bourbaki.blog"
-                className="w-12 h-12 bg-white border-2 border-[var(--nb-border)] flex items-center justify-center hover:bg-[var(--nb-bg)] hover:translate-x-0.5 hover:translate-y-0.5 shadow-[4px_4px_0_0_var(--nb-border)] hover:shadow-[2px_2px_0_0_var(--nb-border)] transition-all"
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/blog"
+                className="press h-11 px-5 inline-flex items-center gap-2 bg-white text-[#0a0a0a] border-2 border-[#0a0a0a] shadow-[4px_4px_0_0_#0a0a0a] text-sm font-bold"
               >
-                <Mail className="w-5 h-5 text-[var(--nb-primary)]" />
-              </a>
-              <a
-                href="https://github.com/bour278"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-12 h-12 bg-white border-2 border-[var(--nb-border)] flex items-center justify-center hover:bg-[var(--nb-bg)] hover:translate-x-0.5 hover:translate-y-0.5 shadow-[4px_4px_0_0_var(--nb-border)] hover:shadow-[2px_2px_0_0_var(--nb-border)] transition-all"
-              >
-                <Github className="w-5 h-5 text-[var(--nb-primary)]" />
-              </a>
+                Read the blog
+                <ArrowRight className="w-4 h-4" aria-hidden />
+              </Link>
+              <ul className="flex flex-wrap gap-2 font-mono text-xs">
+                {stats.map((stat) => (
+                  <li
+                    key={stat.label}
+                    className="border-2 border-white/80 px-2.5 py-1"
+                  >
+                    <span className="font-bold tabular-nums">{stat.value}</span>{" "}
+                    {stat.label}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          </section>
+
+          <Link
+            href={`/blog/${latest.slug}`}
+            className="lift group md:col-span-2 grid grid-cols-[2fr_3fr] bg-card border-3 border-border shadow-nb overflow-hidden animate-slide-in"
+            style={{ animationDelay: "0.05s" }}
+          >
+            <div className="min-h-44 bg-primary border-r-3 border-border">
+              <PostCover slug={latest.slug} className="w-full h-full" />
+            </div>
+            <div className="p-5 md:p-6 flex flex-col justify-center min-w-0">
+              <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                <span className="mr-2 bg-foreground text-background px-1.5 py-0.5 font-bold">
+                  New
+                </span>
+                {formatMonthYear(latest.date)} · {latest.readMinutes} min
+              </p>
+              <p className="mt-3 text-xl md:text-2xl font-bold leading-snug group-hover:text-link transition-colors">
+                {latest.title}
+              </p>
+              <p className="mt-2 text-sm text-muted line-clamp-3">
+                {latest.description}
+              </p>
+            </div>
+          </Link>
+
+          {/* Row 1 */}
+          <Tile
+            title="Game of Life"
+            hint="Click cells, then play"
+            icon={<Grid3x3 className="w-5 h-5" aria-hidden />}
+          >
+            <AutomataGrid />
+          </Tile>
+          <Tile
+            title="GitHub Projects"
+            hint="My open source work"
+            icon={<Github className="w-5 h-5" aria-hidden />}
+          >
+            <GitHubProjects repos={repos} />
+          </Tile>
+          <Tile
+            title="Writings"
+            hint="Thoughts & explorations"
+            icon={<PenLine className="w-5 h-5" aria-hidden />}
+          >
+            <WritingsList posts={posts} />
+          </Tile>
+          <Tile
+            title="Bookshelf"
+            hint="What I am reading"
+            icon={<BookOpen className="w-5 h-5" aria-hidden />}
+          >
+            <BooksCarousel books={books} />
+          </Tile>
+
+          {/* Row 2 */}
+          <Tile
+            title="Terminal"
+            hint="Try `help`"
+            icon={<Terminal className="w-5 h-5" aria-hidden />}
+          >
+            <TerminalWindow data={buildTerminalData(repos)} />
+          </Tile>
+          <Tile
+            title="Reading List"
+            hint="Papers, blogs & articles"
+            icon={<Library className="w-5 h-5" aria-hidden />}
+          >
+            <ReadingStats />
+          </Tile>
+          <Tile
+            title="Arcade"
+            hint="Two games"
+            icon={<Gamepad2 className="w-5 h-5" aria-hidden />}
+          >
+            <ArcadeTeaser />
+          </Tile>
+          <Tile
+            title="Snapshot"
+            hint="Seen lately"
+            icon={<Camera className="w-5 h-5" aria-hidden />}
+          >
+            <Snapshots />
+          </Tile>
+
+          {/* Row 3 */}
+          <Tile
+            title="Rule Explorer"
+            hint="Drag the slider through all 256 automata"
+            icon={<Binary className="w-5 h-5" aria-hidden />}
+            className="md:col-span-2"
+          >
+            <RuleExplorer />
+          </Tile>
+          <Tile
+            title="Radix"
+            hint="One number, four bases"
+            icon={<Hash className="w-5 h-5" aria-hidden />}
+          >
+            <Radix />
+          </Tile>
+          <Tile title="Contact" labelBelow>
+            <Connect />
+          </Tile>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="max-w-7xl mx-auto mt-8">
-        <div className="border-t-3 border-[var(--nb-border)] pt-6 pb-4 flex flex-col md:flex-row items-center justify-between gap-4 transition-colors">
-          <p className="text-[var(--nb-text-muted)] text-sm">2026 bourbaki.blog - Built with curiosity</p>
-          <div className="flex items-center gap-2 text-[var(--nb-text-muted)] text-sm">
-            <span>Made with</span>
-            <span className="text-[var(--nb-primary)] font-mono">Next.js</span>
-            <span>+</span>
-            <span className="text-[var(--nb-primary)] font-mono">Tailwind</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter width="max-w-7xl" className="mt-16 px-4 md:px-6" />
     </div>
   );
 }

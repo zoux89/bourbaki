@@ -1,24 +1,18 @@
-// GitHub API integration - fetches repos and file trees
+import { unstable_cache } from "next/cache";
+import { site } from "./site";
 
-export interface GitHubRepo {
-  name: string;
-  description: string | null;
-  language: string | null;
-  stargazers_count: number;
-  html_url: string;
-  homepage: string | null;
-  topics: string[];
-  pushed_at: string;
-  default_branch: string;
-}
+/**
+ * GitHub data for the projects views and the terminal, fetched on the server
+ * and cached for an hour. Nothing here is reachable from the browser, so the
+ * token never leaves the server.
+ */
 
 export interface TreeItem {
   path: string;
   type: "blob" | "tree";
-  sha: string;
 }
 
-export interface RepoWithTree {
+export interface Repo {
   name: string;
   description: string | null;
   language: string | null;
@@ -31,37 +25,42 @@ export interface RepoWithTree {
 }
 
 export interface GitHubData {
-  repos: RepoWithTree[];
-  fetchedAt: string;
-  username: string;
+  repos: Repo[];
+  /** ISO timestamp of the fetch, or null when GitHub could not be reached. */
+  fetchedAt: string | null;
+  /** `pinned`: profile pins (needs a token). `recent`: public fallback. */
+  source: "pinned" | "recent" | "none";
 }
 
-const GITHUB_API = "https://api.github.com";
-const GITHUB_GRAPHQL_API = `${GITHUB_API}/graphql`;
+const API = "https://api.github.com";
+const REVALIDATE_SECONDS = 60 * 60;
+const MAX_REPOS = 6;
+const MAX_TREE_ITEMS = 20;
 
-async function githubFetch<T>(endpoint: string, token?: string): Promise<T> {
-  const headers: HeadersInit = {
-    Accept: "application/vnd.github.v3+json",
+interface RepoSummary extends Omit<Repo, "tree"> {
+  owner: string;
+  defaultBranch: string;
+}
+
+function headers(token?: string): HeadersInit {
+  return {
+    Accept: "application/vnd.github+json",
     "User-Agent": "bourbaki-site",
+    "X-GitHub-Api-Version": "2022-11-28",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
+}
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${GITHUB_API}${endpoint}`, { headers });
-
-  if (!res.ok) {
-    throw new Error(`GitHub API error: ${res.status} ${res.statusText}`);
-  }
-
-  return res.json();
+async function rest<T>(path: string, token?: string): Promise<T> {
+  const res = await fetch(`${API}${path}`, { headers: headers(token) });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  return res.json() as Promise<T>;
 }
 
 const PINNED_REPOS_QUERY = `
   query PinnedRepositories($username: String!) {
     user(login: $username) {
-      pinnedItems(first: 6, types: REPOSITORY) {
+      pinnedItems(first: ${MAX_REPOS}, types: REPOSITORY) {
         nodes {
           ... on Repository {
             name
@@ -70,22 +69,10 @@ const PINNED_REPOS_QUERY = `
             homepageUrl
             stargazerCount
             pushedAt
-            defaultBranchRef {
-              name
-            }
-            owner {
-              login
-            }
-            primaryLanguage {
-              name
-            }
-            repositoryTopics(first: 10) {
-              nodes {
-                topic {
-                  name
-                }
-              }
-            }
+            defaultBranchRef { name }
+            owner { login }
+            primaryLanguage { name }
+            repositoryTopics(first: 10) { nodes { topic { name } } }
           }
         }
       }
@@ -93,7 +80,7 @@ const PINNED_REPOS_QUERY = `
   }
 `;
 
-interface GraphQLPinnedRepo {
+interface PinnedRepoNode {
   name: string;
   description: string | null;
   url: string;
@@ -103,198 +90,162 @@ interface GraphQLPinnedRepo {
   defaultBranchRef: { name: string } | null;
   owner: { login: string };
   primaryLanguage: { name: string } | null;
-  repositoryTopics: {
-    nodes: Array<{ topic: { name: string } } | null>;
-  };
+  repositoryTopics: { nodes: Array<{ topic: { name: string } } | null> };
 }
 
 interface PinnedReposResponse {
   data?: {
-    user: {
-      pinnedItems: {
-        nodes: Array<GraphQLPinnedRepo | null>;
-      };
-    } | null;
+    user: { pinnedItems: { nodes: Array<PinnedRepoNode | null> } } | null;
   };
   errors?: Array<{ message: string }>;
 }
 
-async function githubGraphQLFetch<T>(
-  query: string,
-  variables: Record<string, string>,
-  token: string
-): Promise<T> {
-  const res = await fetch(GITHUB_GRAPHQL_API, {
+// Profile pins are only exposed through GraphQL, which always needs a token.
+async function fetchPinnedRepos(
+  username: string,
+  token: string,
+): Promise<RepoSummary[]> {
+  const res = await fetch(`${API}/graphql`, {
     method: "POST",
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "User-Agent": "bourbaki-site",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    body: JSON.stringify({ query, variables }),
+    headers: { ...headers(token), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query: PINNED_REPOS_QUERY,
+      variables: { username },
+    }),
   });
+  if (!res.ok) throw new Error(`GitHub GraphQL ${res.status}`);
 
-  if (!res.ok) {
-    throw new Error(`GitHub GraphQL API error: ${res.status}`);
-  }
-
-  return res.json() as Promise<T>;
-}
-
-export async function fetchUserRepos(
-  username: string,
-  token?: string
-): Promise<GitHubRepo[]> {
-  // Fetch public repos, sorted by recently pushed
-  const repos = await githubFetch<GitHubRepo[]>(
-    `/users/${username}/repos?sort=pushed&per_page=30&type=owner`,
-    token
-  );
-
-  // Filter out forks and archived repos if needed
-  return repos.filter((repo) => !repo.name.startsWith("."));
-}
-
-// Fetch a specific repo by owner and name
-export async function fetchRepo(
-  owner: string,
-  repo: string,
-  token?: string
-): Promise<GitHubRepo> {
-  return githubFetch<GitHubRepo>(`/repos/${owner}/${repo}`, token);
-}
-
-// GitHub's REST API does not expose profile pins; GraphQL does.
-export async function fetchPinnedRepos(
-  username: string,
-  token?: string
-): Promise<GitHubRepo[]> {
-  if (!token) {
-    throw new Error("GITHUB_TOKEN is required to fetch pinned repositories");
-  }
-
-  const response = await githubGraphQLFetch<PinnedReposResponse>(
-    PINNED_REPOS_QUERY,
-    { username },
-    token
-  );
-
-  if (response.errors?.length) {
-    throw new Error(`GitHub GraphQL request failed: ${response.errors[0].message}`);
-  }
-
-  if (!response.data?.user) {
+  const body = (await res.json()) as PinnedReposResponse;
+  if (body.errors?.length)
+    throw new Error(`GitHub GraphQL: ${body.errors[0].message}`);
+  if (!body.data?.user)
     throw new Error(`GitHub user "${username}" was not found`);
-  }
 
-  return response.data.user.pinnedItems.nodes
-    .filter((repo): repo is GraphQLPinnedRepo => repo !== null)
-    .map((repo) => ({
-      name: repo.name,
-      description: repo.description,
-      language: repo.primaryLanguage?.name ?? null,
-      stargazers_count: repo.stargazerCount,
-      html_url: repo.url,
-      homepage: repo.homepageUrl,
-      topics: repo.repositoryTopics.nodes
-        .filter((node): node is { topic: { name: string } } => node !== null)
-        .map((node) => node.topic.name),
-      pushed_at: repo.pushedAt,
-      default_branch: repo.defaultBranchRef?.name ?? "main",
+  return body.data.user.pinnedItems.nodes
+    .filter((node): node is PinnedRepoNode => node !== null)
+    .map((node) => ({
+      name: node.name,
+      description: node.description,
+      language: node.primaryLanguage?.name ?? null,
+      stars: node.stargazerCount,
+      url: node.url,
+      homepage: node.homepageUrl || null,
+      topics: node.repositoryTopics.nodes
+        .filter((topic): topic is { topic: { name: string } } => topic !== null)
+        .map((topic) => topic.topic.name),
+      lastUpdated: node.pushedAt,
+      owner: node.owner.login,
+      defaultBranch: node.defaultBranchRef?.name ?? "main",
     }));
 }
 
-export async function fetchRepoTree(
-  owner: string,
-  repo: string,
-  branch: string,
-  token?: string
+interface RestRepo {
+  name: string;
+  description: string | null;
+  language: string | null;
+  stargazers_count: number;
+  html_url: string;
+  homepage: string | null;
+  topics?: string[];
+  pushed_at: string;
+  default_branch: string;
+  fork: boolean;
+  archived: boolean;
+  owner: { login: string };
+}
+
+// Public fallback for when there is no usable token: the owner's own
+// repositories, most starred first, then most recently pushed.
+async function fetchRecentRepos(username: string): Promise<RepoSummary[]> {
+  const repos = await rest<RestRepo[]>(
+    `/users/${encodeURIComponent(username)}/repos?sort=pushed&per_page=30&type=owner`,
+  );
+  return repos
+    .filter(
+      (repo) => !repo.fork && !repo.archived && !repo.name.startsWith("."),
+    )
+    .sort(
+      (a, b) =>
+        b.stargazers_count - a.stargazers_count ||
+        b.pushed_at.localeCompare(a.pushed_at),
+    )
+    .slice(0, MAX_REPOS)
+    .map((repo) => ({
+      name: repo.name,
+      description: repo.description,
+      language: repo.language,
+      stars: repo.stargazers_count,
+      url: repo.html_url,
+      homepage: repo.homepage || null,
+      topics: repo.topics ?? [],
+      lastUpdated: repo.pushed_at,
+      owner: repo.owner.login,
+      defaultBranch: repo.default_branch,
+    }));
+}
+
+// Top level of the repository only; a missing tree is not worth failing over.
+async function fetchRepoTree(
+  repo: RepoSummary,
+  token?: string,
 ): Promise<TreeItem[]> {
   try {
-    // Get the tree recursively but only first level for performance
-    const data = await githubFetch<{ tree: TreeItem[] }>(
-      `/repos/${owner}/${repo}/git/trees/${branch}`,
-      token
+    const data = await rest<{ tree: TreeItem[] }>(
+      `/repos/${repo.owner}/${repo.name}/git/trees/${encodeURIComponent(repo.defaultBranch)}`,
+      token,
     );
-
-    return data.tree.slice(0, 20); // Limit items for terminal display
+    return data.tree
+      .slice(0, MAX_TREE_ITEMS)
+      .map(({ path, type }) => ({ path, type }));
   } catch {
-    // If tree fetch fails, return empty array
     return [];
   }
 }
 
-export async function fetchGitHubData(
-  username: string,
-  token?: string
-): Promise<GitHubData> {
-  // Fetch pinned repos from user's GitHub profile
-  const repos = await fetchPinnedRepos(username, token);
+async function loadGitHubData(username: string): Promise<GitHubData> {
+  let token = process.env.GITHUB_TOKEN || undefined;
+  let source: GitHubData["source"] = "pinned";
+  let summaries: RepoSummary[];
 
-  // Fetch trees for each repo (in parallel)
-  const reposWithTrees = await Promise.all(
-    repos.map(async (repo): Promise<RepoWithTree> => {
-      // Extract owner from html_url (e.g., https://github.com/owner/repo)
-      const urlParts = repo.html_url.split("/");
-      const owner = urlParts[urlParts.length - 2];
-
-      const tree = await fetchRepoTree(
-        owner,
-        repo.name,
-        repo.default_branch,
-        token
-      );
-
-      return {
-        name: repo.name,
-        description: repo.description,
-        language: repo.language,
-        stars: repo.stargazers_count,
-        url: repo.html_url,
-        homepage: repo.homepage,
-        topics: repo.topics || [],
-        lastUpdated: repo.pushed_at,
-        tree,
-      };
-    })
-  );
-
-  return {
-    repos: reposWithTrees,
-    fetchedAt: new Date().toISOString(),
-    username,
-  };
-}
-
-// Convert GitHub tree to terminal-friendly file system structure
-export function buildFileSystem(repos: RepoWithTree[]): Record<string, unknown> {
-  const projects: Record<string, string[]> = {};
-
-  for (const repo of repos) {
-    // Convert tree items to file/folder names
-    const items = repo.tree.map((item) => {
-      if (item.type === "tree") {
-        return `${item.path}/`;
-      }
-      return item.path;
-    });
-
-    // Always include README.md if not present
-    if (!items.some((i) => i.toLowerCase().includes("readme"))) {
-      items.unshift("README.md");
-    }
-
-    projects[repo.name] = items.slice(0, 10); // Limit display items
+  try {
+    if (!token) throw new Error("GITHUB_TOKEN is not set");
+    summaries = await fetchPinnedRepos(username, token);
+  } catch (error) {
+    // Never log the token or request headers; the message alone is safe.
+    console.warn(
+      `GitHub pins unavailable (${error instanceof Error ? error.message : "unknown error"}); showing public repositories instead.`,
+    );
+    token = undefined; // a rejected token would fail the public endpoints too
+    source = "recent";
+    summaries = await fetchRecentRepos(username);
   }
 
-  return {
-    "~": {
-      projects,
-      documents: ["resume.pdf", "notes.md"],
-      ".config": ["nvim/", "tmux.conf", "zshrc"],
-    },
-  };
+  const repos = await Promise.all(
+    summaries.map(async ({ owner, defaultBranch, ...repo }): Promise<Repo> => ({
+      ...repo,
+      tree: await fetchRepoTree({ owner, defaultBranch, ...repo }, token),
+    })),
+  );
+
+  return { repos, fetchedAt: new Date().toISOString(), source };
 }
 
+const cachedGitHubData = unstable_cache(loadGitHubData, ["github-data"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["github"],
+});
+
+/**
+ * Pinned repositories with their top-level file listing. Never throws: when
+ * GitHub is unreachable the result is empty and callers show an empty state.
+ * Failures are thrown inside the cache boundary so they are not cached.
+ */
+export async function getGitHubData(): Promise<GitHubData> {
+  try {
+    // The username is an argument so that it is part of the cache key.
+    return await cachedGitHubData(process.env.GITHUB_USERNAME || site.github);
+  } catch {
+    console.error("GitHub data unavailable");
+    return { repos: [], fetchedAt: null, source: "none" };
+  }
+}

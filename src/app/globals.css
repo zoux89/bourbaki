@@ -1,140 +1,167 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------ */
+/* Palette                                                              */
+/* ------------------------------------------------------------------ */
+
 :root {
-  /* Light Mode - Neobrutalism */
+  color-scheme: light;
   --nb-bg: #f5f5f5;
-  --nb-bg-secondary: #ffffff;
+  --nb-bg-secondary: #e9e9e9; /* chips and quiet fills */
   --nb-bg-card: #ffffff;
-  --nb-primary: #0066FF;
-  --nb-primary-hover: #0052cc;
-  --nb-accent: #00D4FF;
   --nb-text: #0a0a0a;
-  --nb-text-muted: #666666;
-  --nb-border: #0a0a0a;
+  --nb-text-muted: #595959;
+  --nb-border: #0a0a0a; /* ink outlines and hard shadows */
+  --nb-strong: #0a0a0a;
+  --nb-strong-text: #ffffff;
+  --nb-primary: #0066ff;
+  --nb-link: #0052cc;
+  --nb-accent: #00d4ff;
   --nb-success: #22c55e;
-  --nb-warning: #f59e0b;
-  --nb-error: #ef4444;
+  --nb-focus: #0066ff;
+
+  /* The terminal is dark in both themes. */
   --nb-terminal-bg: #1a1a1a;
   --nb-terminal-text: #22c55e;
-  
-  /* Design Tokens */
-  --nb-border-width: 3px;
-  --nb-shadow-offset: 4px;
-  --nb-radius: 0px;
+  --nb-terminal-prompt: #6ea8ff;
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --nb-bg: #0a0a0a;
-  --nb-bg-secondary: #121212;
+  --nb-bg-secondary: #2a2a2a;
   --nb-bg-card: #1a1a1a;
-  --nb-primary: #0066FF;
-  --nb-primary-hover: #0052cc;
-  --nb-accent: #00D4FF;
   --nb-text: #ffffff;
-  --nb-text-muted: #888888;
+  --nb-text-muted: #a3a3a3;
   --nb-border: #ffffff;
-  --nb-success: #22c55e;
-  --nb-warning: #f59e0b;
-  --nb-error: #ef4444;
+  --nb-strong: #ffffff;
+  --nb-strong-text: #0a0a0a;
+  --nb-link: #6ea8ff;
+  --nb-focus: #6ea8ff;
   --nb-terminal-bg: #0a0a0a;
-  --nb-terminal-text: #22c55e;
 }
 
+/* Tailwind tokens: `bg-card`, `text-muted`, `border-border`, `shadow-nb`, ... */
 @theme inline {
   --color-background: var(--nb-bg);
-  --color-foreground: var(--nb-text);
-  --color-primary: var(--nb-primary);
-  --color-accent: var(--nb-accent);
-  --color-muted: var(--nb-text-muted);
+  --color-surface: var(--nb-bg-secondary);
   --color-card: var(--nb-bg-card);
-  --color-success: var(--nb-success);
+  --color-foreground: var(--nb-text);
+  --color-muted: var(--nb-text-muted);
   --color-border: var(--nb-border);
+  --color-strong: var(--nb-strong);
+  --color-strong-text: var(--nb-strong-text);
+  --color-primary: var(--nb-primary);
+  --color-link: var(--nb-link);
+  --color-accent: var(--nb-accent);
+  --color-success: var(--nb-success);
+  --color-terminal: var(--nb-terminal-bg);
+  --color-terminal-text: var(--nb-terminal-text);
+  --color-terminal-prompt: var(--nb-terminal-prompt);
+  /* Neobrutalism: hard offset shadows, no blur. */
+  --shadow-nb-sm: 2px 2px 0 0 var(--nb-border);
+  --shadow-nb: 4px 4px 0 0 var(--nb-border);
+  --shadow-nb-lg: 6px 6px 0 0 var(--nb-border);
+  --shadow-nb-xl: 8px 8px 0 0 var(--nb-border);
+  /* ...and square corners everywhere. */
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
   --font-sans: var(--font-lexend);
   --font-mono: var(--font-jetbrains);
 }
 
-* {
-  box-sizing: border-box;
+@theme {
+  --animate-slide-in: slide-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade-in: fade-in 0.35s ease both;
+  --animate-blink: blink 1s step-end infinite;
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @keyframes blink {
+    0%,
+    50% {
+      opacity: 1;
+    }
+    51%,
+    100% {
+      opacity: 0;
+    }
+  }
 }
 
-html {
-  overflow-y: scroll; /* Fallback */
-  overflow-y: overlay; /* Overlay scrollbar - doesn't affect layout */
+/* ------------------------------------------------------------------ */
+/* Base                                                                 */
+/* ------------------------------------------------------------------ */
+
+/* In the base layer so that utilities such as `outline-none` can override them. */
+@layer base {
+  html {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background: var(--nb-bg);
+    color: var(--nb-text);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: var(--nb-primary);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--nb-focus);
+    outline-offset: 2px;
+  }
+
+  /* Tailwind's reset removes the centring browsers give modal dialogs. */
+  dialog {
+    margin: auto;
+  }
+
+  /* Sticky headers must not cover a heading reached through its anchor. */
+  :target,
+  [id].scroll-anchor {
+    scroll-margin-top: 6rem;
+  }
 }
 
-body {
-  background: var(--nb-bg);
-  color: var(--nb-text);
-  font-family: var(--font-sans), system-ui, sans-serif;
-  min-height: 100vh;
-  transition: background-color 0.3s ease, color 0.3s ease;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-/* Neobrutalism Base Component Classes */
-.nb-border {
-  border: var(--nb-border-width) solid var(--nb-border);
-}
+/* ------------------------------------------------------------------ */
+/* Scrollbars: the thumb only shows while scrolling (ScrollbarHandler)   */
+/* ------------------------------------------------------------------ */
 
-.nb-shadow {
-  box-shadow: var(--nb-shadow-offset) var(--nb-shadow-offset) 0 0 var(--nb-border);
-}
-
-.nb-shadow-primary {
-  box-shadow: var(--nb-shadow-offset) var(--nb-shadow-offset) 0 0 var(--nb-primary);
-}
-
-.nb-card {
-  background: var(--nb-bg-card);
-  border: var(--nb-border-width) solid var(--nb-border);
-  box-shadow: var(--nb-shadow-offset) var(--nb-shadow-offset) 0 0 var(--nb-border);
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.nb-btn {
-  background: var(--nb-primary);
-  color: white;
-  border: var(--nb-border-width) solid var(--nb-border);
-  box-shadow: var(--nb-shadow-offset) var(--nb-shadow-offset) 0 0 var(--nb-border);
-  padding: 0.75rem 1.5rem;
-  font-weight: 600;
-  transition: all 0.1s ease;
-  cursor: pointer;
-}
-
-.nb-btn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 0 var(--nb-border);
-}
-
-.nb-btn:active {
-  transform: translate(4px, 4px);
-  box-shadow: 0 0 0 0 var(--nb-border);
-}
-
-/* Terminal styling */
-.terminal {
-  background: var(--nb-terminal-bg);
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
-}
-
-.terminal-text {
-  color: var(--nb-terminal-text);
-}
-
-.terminal-prompt {
-  color: #0066FF;
-}
-
-.terminal-cursor {
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
-}
-
-/* Scrollbar - Fade thumb only */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -146,7 +173,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 102, 255, 0);
+  background: rgb(120 120 130 / 0);
   transition: background 0.3s ease;
 }
 
@@ -155,56 +182,123 @@ body {
   display: none;
 }
 
-/* When scrolling - fade in the thumb */
 .is-scrolling::-webkit-scrollbar-thumb {
-  background: rgba(0, 102, 255, 0.8);
-}
-
-/* Firefox */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+  background: rgb(120 120 130 / 0.5);
 }
 
 html.is-scrolling {
-  scrollbar-color: var(--nb-primary) transparent;
+  scrollbar-color: rgb(120 120 130 / 0.5) transparent;
 }
 
-/* Animations */
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+/* ------------------------------------------------------------------ */
+/* Utilities                                                            */
+/* ------------------------------------------------------------------ */
+
+/* Scrollable region with no visible bar. Pair with `scroll-fade` so the
+   overflow is still discoverable. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+}
+
+/* Fades the bottom edge of a scroll container; the padding lets the last
+   item scroll clear of the fade. */
+@utility scroll-fade {
+  padding-bottom: 1.25rem;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+}
+
+/* A card that lifts off the page: it moves up-left and its shadow grows. */
+@utility lift {
+  transition:
+    translate 0.12s ease,
+    box-shadow 0.12s ease,
+    background-color 0.2s ease;
+
+  &:hover {
+    translate: -2px -2px;
+    box-shadow: var(--shadow-nb-lg);
   }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* A button that sinks into its shadow when pressed. */
+@utility press {
+  transition:
+    translate 0.1s ease,
+    box-shadow 0.1s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:active {
+    translate: 2px 2px;
+    box-shadow: 0 0 0 0 var(--nb-border);
+  }
 }
 
-@keyframes typing {
-  from { width: 0; }
-  to { width: 100%; }
+/* Primary action: blue block, ink outline, hard shadow. */
+@utility pill-strong {
+  background: var(--nb-primary);
+  color: #ffffff;
+  border: 2px solid var(--nb-border);
+  box-shadow: var(--shadow-nb-sm);
+  font-weight: 600;
+  transition:
+    translate 0.1s ease,
+    box-shadow 0.1s ease;
+
+  &:hover {
+    translate: 1px 1px;
+    box-shadow: 1px 1px 0 0 var(--nb-border);
+  }
+
+  &:active {
+    translate: 2px 2px;
+    box-shadow: 0 0 0 0 var(--nb-border);
+  }
 }
 
-.animate-slide-in {
-  animation: slideIn 0.5s ease forwards;
+/* Secondary action: outlined card that turns blue on hover. */
+@utility pill-soft {
+  background: var(--nb-bg-card);
+  color: var(--nb-text);
+  border: 2px solid var(--nb-border);
+  box-shadow: var(--shadow-nb-sm);
+  font-weight: 600;
+  transition:
+    translate 0.1s ease,
+    box-shadow 0.1s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background: var(--nb-primary);
+    color: #ffffff;
+  }
+
+  &:active {
+    translate: 2px 2px;
+    box-shadow: 0 0 0 0 var(--nb-border);
+  }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.3s ease forwards;
-}
+/* ------------------------------------------------------------------ */
+/* Math                                                                 */
+/* ------------------------------------------------------------------ */
 
-/* Spotify green */
-.spotify-green {
-  color: #1DB954;
-}
-
-.bg-spotify {
-  background-color: #1DB954;
+/* Inline formulas cannot wrap. MathOverflow adds this class to one that is
+   wider than its paragraph (small screens) so it scrolls on its own instead
+   of widening the whole page. Nothing else about math layout is altered. */
+.math-scroll {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+  padding-block: 0.25em;
 }
